@@ -1,0 +1,94 @@
+/* Time and labels */
+"%ld d %ld h" = "%ld d %ld t";
+"%ld h %ld m" = "%ld t %ld m";
+"%ld m" = "%ld m";
+"at %@" = "kl. %@";
+"5 hours" = "5 timer";
+"Week" = "Uke";
+"week" = "uke";
+"Month" = "Måned";
+"month" = "mnd";
+"Quota" = "Kvote";
+"Credits" = "Kreditter";
+
+/* Account list */
+"AI quotas" = "AI-kvoter";
+"Updated %@" = "Oppdatert %@";
+"History" = "Historikk";
+"Refresh now" = "Oppdater nå";
+"Launch at login" = "Start ved innlogging";
+"Saved resets…" = "Lagrede nullstillinger …";
+"Edit accounts…" = "Rediger kontoer …";
+"Quit Kvote" = "Avslutt Kvote";
+"%ld%% left" = "%ld %% igjen";
+"%ld%%" = "%ld %%";
+"%ld%%, resets in %@" = "%ld %%, nullstilles om %@";
+"reset" = "nullstilt";
+"Resets %@" = "Nullstilles %@";
+"Loading…" = "Henter …";
+"Empty" = "Tomme";
+"Last reading %@." = "Sist hentet %@.";
+"Wrong account logged in: %@. Expected %@." = "Feil konto er logget inn: %@. Skal være %@.";
+
+/* Notices */
+"Add from this Mac: %@" = "Legg til fra denne Mac-en: %@";
+"CodexBar is missing. Kvote gets its numbers from there. Install it, then refresh:" = "CodexBar mangler. Kvote henter tallene derfra. Installer den, og oppdater:";
+"Copy" = "Kopier";
+"accounts.json has an error, so your last change is not used." = "Det er en feil i accounts.json, så den siste endringen din er ikke tatt i bruk.";
+"No accounts yet. Log in with Claude Code or Codex, then refresh, or add accounts yourself." = "Ingen kontoer ennå. Logg inn med Claude Code eller Codex og oppdater, eller legg til kontoer selv.";
+
+"Two accounts in accounts.json have the name %@, so your last change is not used." = "To kontoer i accounts.json heter %@, så den siste endringen din er ikke tatt i bruk.";
+"resets.json has an error, so saved resets cannot be changed." = "Det er en feil i resets.json, så lagrede nullstillinger kan ikke endres.";
+"Show in Finder" = "Vis i Finder";
+
+/* Errors */
+"CodexBar did not answer in time." = "CodexBar svarte ikke i tide.";
+"Not set up yet. Run this in Terminal and log in: %@" = "Ikke satt opp ennå. Kjør dette i Terminal og logg inn: %@";
+"CodexBar is missing. Install it with: %@" = "Fant ikke CodexBar. Installer med: %@";
+"The answer had no quota data. Trying again in 10 minutes." = "Fikk svar uten kvotedata. Prøver igjen om 10 minutter.";
+"Unknown error (code %ld)" = "Ukjent feil (kode %ld)";
+
+/* Notifications */
+"%@: a %@ expires soon" = "%@: %@ utløper snart";
+"It expires %@ (in %@)." = "Den utløper %@ (om %@).";
+"%@: %ld%% quota left" = "%@: %ld %% kvote igjen";
+"%@ resets %@ (in %@)." = "%@ nullstilles %@ (om %@).";
+"%@: %@ used" = "%@: %@ er brukt";
+"The quota came back in the middle of the week, so Kvote took the reset off the list. Add it again if that is wrong." = "Kvoten ble fylt opp midt i uka, så Kvote tok den av lista. Stemmer det ikke, legg den inn igjen.";
+
+/* Saved resets */
+"full reset" = "full nullstilling";
+"full resets" = "fulle nullstillinger";
+"Fable reset" = "Fable-nullstilling";
+"Fable resets" = "Fable-nullstillinger";
+", expires in %@" = ", utløper om %@";
+", the first expires in %@" = ", første utløper om %@";
+", gives back about %ld%% of the week now" = ", gir tilbake ca. %ld %% av uka nå";
+"Expires %@" = "Utløper %@";
+"expires %@" = "utløper %@";
+"No known expiry" = "Uten kjent utløp";
+"no known expiry" = "uten kjent utløp";
+"No saved resets" = "Ingen lagrede nullstillinger";
+"From Codex" = "Hentet fra Codex";
+"Remove" = "Fjern";
+"When it is used or was added by mistake" = "Når den er brukt eller lagt inn feil";
+"Add" = "Legg til";
+"Account" = "Konto";
+"Type" = "Type";
+"Full" = "Full";
+"Fable only" = "Bare Fable";
+"Expires" = "Utløper";
+"Full: refills the week, Fable and the 5-hour quota." = "Full: fyller uka, Fable og 5-timerskvoten.";
+"Fable only: refills Fable and the 5-hour quota, and gives back the part of the week that was spent on Fable." = "Bare Fable: fyller Fable og 5-timerskvoten, og gir tilbake den delen av uka som er brukt på Fable.";
+"Kvote reads the ones from Codex. Claude does not report saved resets, so add those here." = "Codex henter Kvote selv. Claude viser ikke lagrede nullstillinger, så de legger du inn her.";
+"Saved resets" = "Lagrede nullstillinger";
+
+/* History */
+"Period" = "Periode";
+"Day" = "Døgn";
+"3 months" = "3 måneder";
+"Week and month" = "Uke og måned";
+"Show the data files" = "Vis datafilene";
+"No history for this period yet." = "Ingen historikk for denne perioden ennå.";
+"Quota history" = "Kvotehistorikk";
+"Unused at reset:" = "Ubrukt ved nullstilling:";
