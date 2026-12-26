@@ -174,10 +174,12 @@ struct AccountList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             if let header = store.extras?.listHeader(store) { header }
+            OfferLines(store: store)
             ForEach(store.active) { a in
                 VStack(alignment: .leading, spacing: 4) {
                     AccountView(account: a, state: store.states[a.name], wrongLogin: store.wrongLogin(a),
                                 loading: store.isRefreshing, now: store.now)
+                    AnnouncedLine(store: store, account: a)
                     ResetLine(store: store, account: a)
                 }
             }
@@ -220,6 +222,11 @@ struct ContentView: View {
                         get: { store.launchAtLogin },
                         set: { store.setLaunchAtLogin($0) }
                     ))
+                    Toggle(T("Get announced resets from the web"), isOn: Binding(
+                        get: { store.announcementsOn },
+                        set: { store.setAnnouncements($0) }
+                    ))
+                    .help(T("Reads codex-reset.com and claude-reset.com. They see your IP address, but nothing about your accounts."))
                     Button(T("Saved resets…")) { ResetWindow.show(store) }
                     if !store.unlisted.isEmpty {
                         Button(T("Add from this Mac: %@", store.unlisted.map(\.name).joined(separator: ", "))) { store.addUnlisted() }

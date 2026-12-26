@@ -177,6 +177,90 @@ final class KvoteTests: XCTestCase {
         XCTAssertNil(SavedReset.taken(old: old, new: nextWeek), "an ordinary weekly reset")
     }
 
+    // MARK: Announced resets
+
+    func at(_ hours: Double) -> String { ISO8601DateFormatter().string(from: now.addingTimeInterval(hours * 3600)) }
+
+    func forecast(type: String = "dated_commitment", due: Double = 6, last: Double = -20,
+                  url: String = "https://x.com/someone/status/1") -> Data {
+        Data("""
+        {"updated_at": "\(at(0))", "last_reset_at": "\(at(last))", "official_signal": {"signal_type": "\(type)",
+          "at": "\(at(-19))", "url": "\(url)", "window": {"target_at": "\(at(due))"}}}
+        """.utf8)
+    }
+
+    func announced(_ data: Data) -> AnnouncedReset? {
+        if case let .announced(r)? = AnnouncedReset.parse(data, now) { return r }
+        return nil
+    }
+
+    func testReadsOnlyAnnouncementsWithATime() throws {
+        let r = try XCTUnwrap(announced(forecast()))
+        XCTAssertEqual(r.at, now.addingTimeInterval(6 * 3600))
+        XCTAssertFalse(r.landed, "the reset the day before is another one")
+        XCTAssertEqual(announced(forecast(due: 2, last: -1))?.landed, true)
+        XCTAssertNil(announced(forecast(type: "tease")))
+        XCTAssertNil(announced(forecast(url: "https://example.com/1")))
+        XCTAssertNil(announced(forecast(due: 24 * 30)))
+        XCTAssertNil(announced(forecast(due: -13)), "the grace is over")
+        XCTAssertEqual(AnnouncedReset.parse(Data(#"{"updated_at": "x", "official_signal": {"new": 1}}"#.utf8), now), .nothing)
+        XCTAssertNil(AnnouncedReset.parse(Data("<html>".utf8), now), "not an answer")
+    }
+
+    func testKeepsALateAnnouncementAndDropsAWithdrawnOne() {
+        let next = AnnouncedReset(at: now.addingTimeInterval(3600), announced: now, url: "a")
+        let late = AnnouncedReset(at: now.addingTimeInterval(-3600), announced: now, url: "a")
+        XCTAssertEqual(AnnouncedReset.merge(next, nil, now), next, "the site is down")
+        XCTAssertNil(AnnouncedReset.merge(next, .nothing, now))
+        XCTAssertEqual(AnnouncedReset.merge(late, .nothing, now), late)
+        XCTAssertNil(AnnouncedReset.merge(late, nil, now.addingTimeInterval(12 * 3600)))
+        var landed = next
+        landed.landed = true
+        XCTAssertEqual(AnnouncedReset.merge(landed, .announced(next), now), landed)
+        XCTAssertEqual(AnnouncedReset.merge(landed, nil, now), landed, "else it is shown again when the site is back")
+        XCTAssertEqual(AnnouncedReset.merge(landed, .nothing, now), landed)
+    }
+
+    func testAnAnnouncedResetMovesOnlyTheGeneralLongWindow() {
+        let week = window("Week", used: 30, minutes: 10080), late = now.addingTimeInterval(7 * 3600)
+        let five = window("5 hours", used: 30, minutes: 300, resetsIn: 4), credits = window("Credits · month", used: 30, minutes: 43200)
+        var s = state(week, five, credits)
+        XCTAssertEqual(s.nextReset(week, now), week.resetsAt)
+        s.expected = AnnouncedReset(at: now.addingTimeInterval(6 * 3600), announced: now, url: "a")
+        XCTAssertEqual(s.nextReset(week, now), now.addingTimeInterval(6 * 3600))
+        XCTAssertEqual(s.nextReset(five, now), five.resetsAt)
+        XCTAssertEqual(s.nextReset(credits, now), credits.resetsAt)
+        XCTAssertEqual(s.nextReset(week, late), week.resetsAt, "a late one gives no time")
+        let soon = window("Week", used: 30, minutes: 10080, resetsIn: 2)
+        XCTAssertEqual(s.nextReset(soon, now), soon.resetsAt)
+    }
+
+    func testSeesThatTheAnnouncedResetLanded() {
+        func landed(used: Double, due: Double) -> Bool? {
+            var s = state(window("Week", used: used, minutes: 10080, resetsIn: 168))
+            s.expected = AnnouncedReset(at: now.addingTimeInterval(due * 3600), announced: now, url: "a")
+            s.noticeLanded(before: [window("Week", used: 30, minutes: 10080)], now)
+            return s.expected?.landed
+        }
+        XCTAssertEqual(landed(used: 0, due: 1), true)
+        XCTAssertEqual(landed(used: 0, due: -3), true)
+        XCTAssertEqual(landed(used: 31, due: 1), false)
+        XCTAssertEqual(landed(used: 0, due: 20), false, "too early to be the announced one")
+    }
+
+    func testOffersOnlyCheckedSavedResetsThatAreNotAnswered() throws {
+        func offer(_ id: String, _ type: String = "banked", _ check: String = "curated", until: Double = 48) -> String {
+            #"{"id": "\#(id)", "reset_type": "\#(type)", "verification": "\#(check)", "usable_until": "\#(at(until))", "source": {"url": "https://support.claude.com/x"}}"#
+        }
+        let json = "{\"data\": [\([offer("a"), offer("b", "full"), offer("c", "banked", "provisional"), offer("d", until: -1)].joined(separator: ","))]}"
+        let found = try XCTUnwrap(ResetOffer.parse(Data(json.utf8), now))
+        XCTAssertEqual(found.map(\.id), ["a"])
+        XCTAssertEqual(ResetOffer.unanswered(found, answered: [], typed: []), found)
+        XCTAssertEqual(ResetOffer.unanswered(found, answered: ["a"], typed: []), [])
+        XCTAssertEqual(ResetOffer.unanswered(found, answered: [], typed: [SavedReset(account: "A", expires: found[0].expires)]), [])
+        XCTAssertNil(ResetOffer.parse(Data("[]".utf8), now))
+    }
+
     // MARK: History
 
     func testHistoryListsWhatWasUnusedAtAReset() {

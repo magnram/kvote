@@ -13,6 +13,9 @@ final class Store: ObservableObject {
     @Published var unlisted: [AccountConfig] = []       // logins on this Mac that are not in accounts.json
     @Published var codexbarMissing = false
     @Published var typedResets: [SavedReset] = []
+    @Published var announcementsOn = UserDefaults.standard.bool(forKey: Store.announcementsKey)
+    @Published var offers: [ResetOffer] = []
+    var offersNextAt = Date.distantPast
     let extras = makeExtras()
     private let history = HistoryLog()
     @Published var lastRefresh: Date?
@@ -117,6 +120,7 @@ final class Store: ObservableObject {
                     self.apply(name, result)
                 }
             }
+            await self.refreshAnnouncements()
             self.isRefreshing = false
             if !self.codexbarMissing { self.lastRefresh = Date() }
             self.now = Date()
@@ -137,9 +141,12 @@ final class Store: ObservableObject {
             // Another login's numbers must not replace this account's, or be compared with them.
             guard let a = accounts.first(where: { $0.name == name }), wrongLogin(a) == nil else { return }
             s.windows = windows
+            let tookOwn = (s.resets?.count ?? 0) > resets.count
             s.resets = resets
             s.plan = plan
             s.updatedAt = Date()
+            // A saved reset fills the week too, but the announced one still comes.
+            if !tookOwn, a.email == nil || email != nil { s.noticeLanded(before: before, Date()) }
             states[name] = s
             history.record(account: name, windows: windows, at: Date())
             if a.email == nil || email != nil { noticeTaken(a, old: before, new: windows) }
@@ -161,7 +168,7 @@ final class Store: ObservableObject {
         for a in accounts where !muted(a) && wrongLogin(a) == nil {
             guard let s = states[a.name], s.isFresh(now) else { continue }
             for w in s.visibleWindows(now) {
-                guard let r = w.resetsAt, r > now, r.timeIntervalSince(now) <= 24 * 3600,
+                guard let r = s.nextReset(w, now), r > now, r.timeIntervalSince(now) <= 24 * 3600,
                       w.remaining >= 15 else { continue }
                 if best == nil || r < best!.0 {
                     best = (r, "\(a.short) \(Int(w.remaining))% · \(Fmt.countdown(r, now))")
@@ -185,11 +192,15 @@ final class Store: ObservableObject {
             }
             guard let s = states[a.name], s.isFresh(now) else { continue }
             for w in s.visibleWindows(now) {
-                guard (w.windowMinutes ?? 0) >= 1440, let r = w.resetsAt, r > now,
+                guard (w.windowMinutes ?? 0) >= 1440, let r = s.nextReset(w, now), r > now,
                       r.timeIntervalSince(now) <= 12 * 3600, w.remaining >= 20 else { continue }
-                notices.append(.init(key: "\(a.name)|\(w.label)|\(Int(r.timeIntervalSince1970))",
+                let announced = r == w.resetsAt ? nil : s.expected
+                notices.append(.init(key: "\(a.name)|\(w.label)|\(announced?.url ?? String(Int(r.timeIntervalSince1970)))",
                                      title: T("%@: %ld%% quota left", a.short, Int(w.remaining)),
-                                     body: T("%@ resets %@ (in %@).", Fmt.label(w.label), Fmt.absolute(r), Fmt.countdown(r, now))))
+                                     body: announced != nil
+                                         ? T("OpenAI has announced a reset by %@ (in %@).", Fmt.absolute(r), Fmt.countdown(r, now))
+                                             + " " + T("Data from %@", "codex-reset.com")
+                                         : T("%@ resets %@ (in %@).", Fmt.label(w.label), Fmt.absolute(r), Fmt.countdown(r, now))))
             }
         }
         Notifier.shared.post(notices)

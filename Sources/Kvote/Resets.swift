@@ -95,7 +95,12 @@ extension Store {
     }
 
     func addReset(_ account: String, _ expires: Date?, _ kind: SavedReset.Kind) {
-        changeResets { $0.append(.init(account: account, expires: expires, kind: kind)) }
+        addResets([account], expires, kind)
+    }
+
+    /// Adds the same reset to several accounts. False when it was not saved.
+    @discardableResult func addResets(_ accounts: [String], _ expires: Date?, _ kind: SavedReset.Kind) -> Bool {
+        changeResets { $0 += accounts.map { .init(account: $0, expires: expires, kind: kind) } }
     }
 
     @discardableResult func remove(_ r: SavedReset) -> Bool {
