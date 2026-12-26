@@ -83,6 +83,22 @@
 "Kvote reads the ones from Codex. Claude does not report saved resets, so add those here." = "Codex henter Kvote selv. Claude viser ikke lagrede nullstillinger, så de legger du inn her.";
 "Saved resets" = "Lagrede nullstillinger";
 
+/* Announced resets */
+"Get announced resets from the web" = "Hent annonserte nullstillinger fra nettet";
+"Reads codex-reset.com and claude-reset.com. They see your IP address, but nothing about your accounts." = "Leser codex-reset.com og claude-reset.com. De ser IP-adressen din, men ingenting om kontoene dine.";
+"Data from %@" = "Data fra %@";
+"Reset announced by %@" = "Annonsert nullstilling innen %@";
+"Announced reset is late" = "Annonsert nullstilling er forsinket";
+"Stated time: %@. Click to open the announcement." = "Oppgitt tid: %@. Klikk for å åpne annonseringen.";
+"Open the announcement" = "Åpne annonseringen";
+"OpenAI has announced a reset by %@ (in %@)." = "OpenAI har annonsert en nullstilling innen %@ (om %@).";
+"New saved reset from Anthropic" = "Ny lagret nullstilling fra Anthropic";
+"It expires %@. Open Kvote to add it to your accounts." = "Den utløper %@. Åpne Kvote for å legge den til på kontoene dine.";
+"Full, on all Claude accounts" = "Full, på alle Claude-kontoer";
+"Fable only, on all Claude accounts" = "Bare Fable, på alle Claude-kontoer";
+"Hide" = "Skjul";
+"Not every account gets every reset. Remove it afterwards under “Saved resets…” where it does not apply." = "Ikke alle kontoer får alle nullstillinger. Fjern den etterpå under «Lagrede nullstillinger …» der den ikke gjelder.";
+
 /* History */
 "Period" = "Periode";
 "Day" = "Døgn";

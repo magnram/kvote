@@ -28,6 +28,7 @@ struct QuotaWindow: Codable, Hashable {
 struct AccountState: Codable {
     var windows: [QuotaWindow] = []
     var resets: [SavedReset]?   // saved resets the provider reports itself
+    var expected: AnnouncedReset?   // announced to everyone; only when the user turned that on
     var email: String?
     var plan: String?
     var updatedAt: Date?        // last successful fetch

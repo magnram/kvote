@@ -95,7 +95,12 @@ extension Store {
     }
 
     func addReset(_ account: String, _ expires: Date?, _ kind: SavedReset.Kind) {
-        changeResets { $0.append(.init(account: account, expires: expires, kind: kind)) }
+        addResets([account], expires, kind)
+    }
+
+    /// Adds the same reset to several accounts. False when it was not saved.
+    @discardableResult func addResets(_ accounts: [String], _ expires: Date?, _ kind: SavedReset.Kind) -> Bool {
+        changeResets { $0 += accounts.map { .init(account: $0, expires: expires, kind: kind) } }
     }
 
     @discardableResult func remove(_ r: SavedReset) -> Bool {
@@ -135,16 +140,25 @@ struct ResetLine: View {
         ForEach(SavedReset.Kind.allCases, id: \.self) { kind in line(kind, all.filter { $0.kind == kind }) }
     }
 
+    /// In steps, because older compilers give up on one long expression.
+    private func text(_ kind: SavedReset.Kind, _ list: [SavedReset], _ first: SavedReset) -> String {
+        var s = "\(list.count) \(kind.title(list.count))"
+        if let e = first.expires {
+            let same = list.allSatisfy { $0.same(first) }
+            s += T(same ? ", expires in %@" : ", the first expires in %@", Fmt.countdown(e, store.now))
+        }
+        if kind == .fable, let gain = store.fableGain(account), gain >= 1 {
+            s += T(", gives back about %ld%% of the week now", Int(gain))
+        }
+        return s
+    }
+
     @ViewBuilder func line(_ kind: SavedReset.Kind, _ list: [SavedReset]) -> some View {
         if let first = list.first {
             let soon = first.expires.map { $0.timeIntervalSince(store.now) < 24 * 3600 } ?? false
             Button { ResetWindow.show(store) } label: {
                 Label {
-                    Text("\(list.count) \(kind.title(list.count))"
-                        + (first.expires.map {
-                            T(list.allSatisfy { $0.same(first) } ? ", expires in %@" : ", the first expires in %@", Fmt.countdown($0, store.now))
-                        } ?? "")
-                        + (kind == .fable ? store.fableGain(account).flatMap { $0 < 1 ? nil : T(", gives back about %ld%% of the week now", Int($0)) } ?? "" : ""))
+                    Text(text(kind, list, first))
                 } icon: { Image(systemName: "arrow.counterclockwise.circle.fill") }
                     .font(.caption).foregroundStyle(soon ? Color.orange : Color.secondary)
             }

@@ -12,6 +12,7 @@ A Mac menu bar app that shows how much is left of your AI subscription quotas, a
 - **Menu bar**: the quota that resets next within 24 hours and still has at least 15% left, as `⏳ Work 65% · 15 h 59 m`.
 - **History**: a chart for each quota, and how much was unused at each reset.
 - **Saved resets**: resets that you can take when you want, with their expiry.
+- **Announced resets**, if you turn them on: a Codex reset that OpenAI has announced, and new saved resets for Claude.
 - **Notifications**: when a long quota has at least 20% left and resets within 12 hours, and when a saved reset expires
   within 24 hours.
 
@@ -85,7 +86,8 @@ If a reading fails, Kvote shows the last known numbers and the error.
 Kvote hides the 5-hour quota, or the Fable quota, when the week has less left than that quota could use.
 It counts a full 5-hour quota as 15% of the week and a full Fable quota as 50%. Both are estimates.
 
-Kvote sends no data anywhere itself. Its own files are in two folders:
+Kvote sends no data about you anywhere. It goes on the web itself only if you turn on [announced resets](#announced-resets).
+Its own files are in two folders:
 
 - `~/.config/kvote/`: accounts and saved resets
 - `~/Library/Application Support/Kvote/`: the last numbers, and the history as one JSON Lines file per month
@@ -97,6 +99,21 @@ Kvote reads the saved resets on Codex accounts. Claude does not report them, so 
 and tells you.
 
 [What is a limit reset?](https://support.claude.com/en/articles/17007452-what-is-a-limit-reset)
+
+## Announced resets
+
+This is off at first. Turn it on in the menu with **Get announced resets from the web**. Kvote then reads two public files.
+The sites see your IP address and that you use Kvote, but nothing about your accounts.
+
+- **Codex**: OpenAI sometimes announces a reset for everyone, with a time. The quota you have left then is lost, so Kvote uses
+  that time in the menu bar and in notifications when it comes before your own reset. The data is from
+  [codex-reset.com](https://codex-reset.com/), read every 10 minutes. Kvote uses only announcements with a stated time, not the
+  site's probabilities. The announcement goes away when your quota is refilled, or 12 hours after the stated time.
+- **Claude**: Anthropic sometimes gives accounts a saved reset. Kvote tells you, and you choose if it is added to your Claude
+  accounts. The data is from [Claude Code Resets](https://claude-reset.com/), read once an hour
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
+Both sites are independent projects. If one does not answer, Kvote works as if this was off.
 
 ## Development
 
@@ -116,6 +133,8 @@ KVOTE_CONFIG_DIR=/tmp/kvote/config KVOTE_DATA_DIR=/tmp/kvote/data KVOTE_CODEXBAR
   build/Kvote.app/Contents/MacOS/Kvote
 ```
 
+Add `KVOTE_ANNOUNCEMENTS=<folder>` to read announced resets from `codex.json` and `claude.json` there, not from the web.
+
 `./release.sh <version>` builds a zip for Intel and Apple silicon with the `codexbar` command inside.
 
 To add your own features without a fork, put them in a folder outside the repository and build with
@@ -128,4 +147,5 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
 ## Licence
 
 [MIT](LICENSE). The licence does not cover the provider logos. They are trademarks of their owners, and Kvote uses them
-only to show which service an account belongs to. Kvote is not affiliated with Anthropic, OpenAI, Google, Mistral or CodexBar.
+only to show which service an account belongs to. Kvote is not affiliated with Anthropic, OpenAI, Google, Mistral, CodexBar,
+codex-reset.com or claude-reset.com.
