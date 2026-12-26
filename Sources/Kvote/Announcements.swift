@@ -23,7 +23,7 @@ struct AnnouncedReset: Codable, Hashable {
     func isOpen(_ now: Date) -> Bool { !landed && inGrace(now) }
 
     func covers(_ reset: Date) -> Bool {
-        reset >= at.addingTimeInterval(-Self.early) && reset < at.addingTimeInterval(Self.grace)
+        reset >= max(announced, at.addingTimeInterval(-Self.early)) && reset < at.addingTimeInterval(Self.grace)
     }
 
     enum Answer: Equatable {
@@ -130,7 +130,13 @@ extension Store {
     static let announcementsKey = "announcedResets"
     private static let answeredKey = "answeredOffers"
 
-    private var offerAccounts: [AccountConfig] { accounts.filter { $0.provider == "claude" && !muted($0) } }
+    private var claudeAccounts: [AccountConfig] { accounts.filter { $0.provider == "claude" } }
+
+    /// The offers to show. One that the user types in under “Saved resets…” goes away at once.
+    var openOffers: [ResetOffer] {
+        ResetOffer.unanswered(offers, answered: UserDefaults.standard.stringArray(forKey: Self.answeredKey) ?? [], typed: typedResets)
+            .filter { $0.expires > now }
+    }
 
     func setAnnouncements(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.announcementsKey)
@@ -160,12 +166,13 @@ extension Store {
                 states[a.name]?.expected = AnnouncedReset.merge(s.expected, answer, Date())
             }
         }
-        if !offerAccounts.isEmpty, Date() >= offersNextAt,
+        if !claudeAccounts.isEmpty, Date() >= offersNextAt,
            let all = await AnnouncementSource.claudeResets().flatMap({ ResetOffer.parse($0, Date()) }), announcementsOn {
             offersNextAt = Date().addingTimeInterval(3600)
-            offers = ResetOffer.unanswered(all, answered: UserDefaults.standard.stringArray(forKey: Self.answeredKey) ?? [],
-                                           typed: typedResets)
-            Notifier.shared.post(offers.map {
+            offers = all
+            // A muted account gives no notifications.
+            guard claudeAccounts.contains(where: { !muted($0) }) else { return }
+            Notifier.shared.post(openOffers.map {
                 .init(key: "offer|" + $0.id, title: T("New saved reset from Anthropic"),
                       body: T("It expires %@. Open Kvote to add it to your accounts.", Fmt.absolute($0.expires))
                           + " " + T("Data from %@", "Claude Code Resets"))
@@ -175,7 +182,7 @@ extension Store {
 
     /// Adds the offer to every Claude account, or hides it when kind is nil.
     func answer(_ o: ResetOffer, _ kind: SavedReset.Kind?) {
-        if let kind, !addResets(offerAccounts.map(\.name), o.expires, kind) { return }
+        if let kind, !addResets(claudeAccounts.map(\.name), o.expires, kind) { return }
         let answered = (UserDefaults.standard.stringArray(forKey: Self.answeredKey) ?? []) + [o.id]
         UserDefaults.standard.set(Array(answered.suffix(100)), forKey: Self.answeredKey)
         offers.removeAll { $0.id == o.id }
@@ -217,7 +224,7 @@ struct OfferLines: View {
     @ObservedObject var store: Store
 
     var body: some View {
-        ForEach(store.offers.filter { $0.expires > store.now }) { o in
+        ForEach(store.openOffers) { o in
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Label(T("New saved reset from Anthropic"), systemImage: "gift.fill").foregroundStyle(.orange)

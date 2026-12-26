@@ -190,6 +190,7 @@ struct AccountList: View {
                     if let w = store.emptyWindow(a) {
                         VStack(alignment: .leading, spacing: 4) {
                             EmptyAccountRow(account: a, state: store.states[a.name], window: w, now: store.now)
+                            AnnouncedLine(store: store, account: a)
                             ResetLine(store: store, account: a)
                         }
                     }
