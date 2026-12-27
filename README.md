@@ -23,7 +23,8 @@ The app is in English and Norwegian.
 
 ## Install
 
-You need macOS 14 or later, Xcode 15 or later or its command line tools, and [CodexBar](https://github.com/steipete/CodexBar).
+You need macOS 14 or later, Xcode 15 or later, and [CodexBar](https://github.com/steipete/CodexBar).
+The command line tools are enough if they have an SDK older than macOS 27. `build.sh` finds it. Newer SDKs need Xcode.
 Kvote gets all its numbers from CodexBar's `codexbar` command.
 
 ```bash

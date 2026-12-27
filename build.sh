@@ -9,6 +9,28 @@ ROOT="${0:A:h}"
 APP="$ROOT/build/Kvote.app"
 DEST="$HOME/Applications/Kvote.app"
 
+# From the macOS 27 SDK, @State is a macro, and only Xcode has its plugin. The command line tools can still build
+# with an older SDK, which they often keep.
+sdk_works() {
+  print 'import SwiftUI\nstruct Probe: View { @State var x = 0; var body: some View { Text("\\(x)") } }' |
+    xcrun swiftc -typecheck -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macos14" - 2>&1
+}
+if ! problem=$(sdk_works); then
+  found=
+  if [[ -z ${SDKROOT:-} ]]; then
+    for sdk in "$(xcode-select -p)"/SDKs/MacOSX*.*.sdk(NnOn); do
+      if SDKROOT=$sdk sdk_works >/dev/null; then found=$sdk; break; fi
+    done
+  fi
+  if [[ -z $found ]]; then
+    print -u2 -r -- "$problem"
+    echo "This SDK cannot build SwiftUI apps. Install Xcode, select it with xcode-select, and build again." >&2
+    exit 1
+  fi
+  export SDKROOT=$found
+  echo "The default SDK needs Xcode. Building with ${found:t} instead."
+fi
+
 sources=("$ROOT"/Sources/Kvote/*.swift)
 flags=()
 rm -rf "$APP"
