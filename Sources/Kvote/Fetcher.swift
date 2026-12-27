@@ -177,12 +177,25 @@ enum Fetcher {
                 windows.append(win)
             }
         }
-        // Claude: model-scoped weekly limits. Mistral: the Vibe plan pool. (Antigravity extras duplicate primary/secondary.)
+        // Claude: model-scoped weekly limits. Mistral: the Vibe plan pool.
         if provider == "claude" || provider == "mistral", let extras = usage["extraRateWindows"] as? [[String: Any]] {
             for e in extras where (e["usageKnown"] as? Bool) != false {
                 if let w = e["window"] as? [String: Any], let win = window(w, title: e["title"] as? String) {
                     windows.append(win)
                 }
+            }
+        }
+        // Antigravity: Gemini and Claude/GPT are separate pools, each with a 5-hour and a weekly limit. primary/secondary
+        // hold only the tightest pool for each length, so the full list replaces them.
+        if provider == "antigravity", let extras = usage["extraRateWindows"] as? [[String: Any]] {
+            let all: [QuotaWindow] = extras.compactMap { e in
+                guard (e["usageKnown"] as? Bool) != false, let w = e["window"] as? [String: Any] else { return nil }
+                let pool = (e["title"] as? String)?.replacingOccurrences(of: " 5-hour", with: "")
+                    .replacingOccurrences(of: " weekly", with: "")
+                return window(w, title: pool)
+            }
+            if !all.isEmpty {
+                windows = all.filter { $0.label.hasPrefix("Gemini") } + all.filter { !$0.label.hasPrefix("Gemini") }
             }
         }
         // Codex: monthly credit pool.
