@@ -32,6 +32,32 @@ final class KvoteTests: XCTestCase {
         XCTAssertEqual(plan, "Max")
     }
 
+    func testShowsBothAntigravityPools() {
+        // primary and secondary are the tightest pool for each length, here from different pools.
+        let json = """
+        [{"rateWindowLabels": {"primary": "Gemini Models", "secondary": "Claude"},
+          "usage": {
+            "primary": {"usedPercent": 14, "windowMinutes": 300},
+            "secondary": {"usedPercent": 24, "windowMinutes": 10080},
+            "extraRateWindows": [
+              {"title": "Claude 5-hour", "window": {"usedPercent": 0, "windowMinutes": 300}},
+              {"title": "Claude weekly", "window": {"usedPercent": 24, "windowMinutes": 10080}},
+              {"title": "Gemini 5-hour", "window": {"usedPercent": 14, "windowMinutes": 300}},
+              {"title": "Gemini weekly", "window": {"usedPercent": 11, "windowMinutes": 10080}}]}}]
+        """
+        guard case let .ok(windows, _, _, _)? = Fetcher.parse(Data(json.utf8), provider: "antigravity")
+        else { return XCTFail("not parsed") }
+        XCTAssertEqual(windows.map(\.label), ["Gemini · 5 hours", "Gemini · week", "Claude · 5 hours", "Claude · week"])
+        XCTAssertEqual(windows.map(\.remaining), [86, 89, 100, 76])
+    }
+
+    func testAntigravityWithoutTheFullListKeepsTheMainWindows() {
+        let json = #"[{"rateWindowLabels": {"primary": "Gemini Models"}, "usage": {"primary": {"usedPercent": 14, "windowMinutes": 300}}}]"#
+        guard case let .ok(windows, _, _, _)? = Fetcher.parse(Data(json.utf8), provider: "antigravity")
+        else { return XCTFail("not parsed") }
+        XCTAssertEqual(windows.map(\.label), ["Gemini · 5 hours"])
+    }
+
     func testCountsCodexResetsThatHaveNoDetails() {
         let json = """
         [{"usage": {"primary": {"usedPercent": 5, "windowMinutes": 10080},
